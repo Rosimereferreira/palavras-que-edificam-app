@@ -1,6 +1,6 @@
 "use strict";
 
-var CACHE_NAME = "diario-da-fe-digital-v61";
+var CACHE_NAME = "diario-da-fe-digital-v62";
 var APP_FILES = [
   "./",
   "./index.html",
@@ -47,11 +47,13 @@ self.addEventListener("install", function (event) {
         "./biblia.html", "./jornadas.html", "./oracoes.html", "./jardim.html",
         "./jardim.js", "./backup.html", "./backup.js", "./caminhada.html",
         "./desafios.html", "./compartilhar.html", "./ajuda.html"];
-      return cache.addAll(essentials).then(function () {
+      return cache.addAll(essentials.map(function (url) {
+        return new Request(new URL(url, self.location.href), { cache: "reload" });
+      })).then(function () {
         return Promise.all(APP_FILES.filter(function (url) {
           return essentials.indexOf(url) === -1;
         }).map(function (url) {
-          return cache.add(url).catch(function () { return null; });
+          return cache.add(new Request(new URL(url, self.location.href), { cache: "reload" })).catch(function () { return null; });
         }));
       });
     }).then(function () { return self.skipWaiting(); })
@@ -76,15 +78,17 @@ self.addEventListener("fetch", function (event) {
   var requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin || !requestUrl.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
   var preferNetwork = event.request.mode === "navigate" ||
+    requestUrl.pathname.endsWith("/app.js") ||
     requestUrl.pathname.endsWith("/config.js") ||
     requestUrl.pathname.endsWith("/annual-devotional.js") ||
     requestUrl.pathname.endsWith("/devocionais.json") ||
     requestUrl.pathname.endsWith("/outubro-mulheres.json") ||
+    requestUrl.pathname.endsWith("/dezembro-natal-2026.json") ||
     requestUrl.pathname.includes("/series-");
 
   if (preferNetwork) {
     event.respondWith(
-      fetch(event.request).then(function (response) {
+      fetch(event.request, { cache: "no-cache" }).then(function (response) {
         if (response && response.ok) {
           var copy = response.clone();
           event.waitUntil(caches.open(CACHE_NAME).then(function (cache) {
