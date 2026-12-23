@@ -145,3 +145,7 @@ O trecho `cron: "7 7 * * *"` significa 7h07 todos os dias.
 ## Observação importante
 
 O GitHub pode atrasar tarefas agendadas em momentos de grande movimento. Em repositórios públicos sem nenhuma atividade por 60 dias, ele também pode desativar o agendamento. Se isso ocorrer, abra **Actions** e reative a tarefa. Para uma versão profissional com muitos usuários, vale migrar o agendamento para um serviço próprio.
+
+## Especial de Natal de 2026
+
+O arquivo `dist/dezembro-natal-2026.json` contém as 31 leituras do especial de dezembro. A seleção usa o calendário de Campo Grande (MS) e retorna à série regular em 1º de janeiro de 2027. A atualização do aplicativo não exige apagar os dados locais de leitura ou favoritos.
