@@ -21,6 +21,7 @@
   state.dateRequest = 0;
   state.pendingDateKey = null;
   state.monthlyDays = {};
+  state.calendar2027 = null;
   var MIN_CALENDAR_DATE = "2026-09-15";
 
   function dateFromKey(key) {
@@ -524,6 +525,10 @@
     }
   }
 
+  function updateDevotionalHighlights() {
+    if (window.DiarioHighlighter) window.DiarioHighlighter.setContext(state.currentDateKey ? "devocional:" + state.currentDateKey : null, "#devotional-title,#impact-phrase,#verse-text,#verse-reference,#reflection-text,#learning-text,#prayer-text,#daily-action,#pearl-text", "#date-label");
+  }
+
   function showLastDevotional() {
     try {
       var raw = window.localStorage.getItem(LAST_DEVOTIONAL_KEY);
@@ -548,6 +553,7 @@
       var pearl = byId("pearl-text");
       if (pearl) pearl.textContent = devotional.perola || "";
       updateFaithUI();
+      updateDevotionalHighlights();
       return true;
     } catch (error) {
       return false;
@@ -582,6 +588,7 @@
     }
     updateFaithUI();
     updateDateNavigation();
+    updateDevotionalHighlights();
   }
 
   async function loadMonthlyDays(path, expectedLength) {
@@ -597,6 +604,18 @@
   async function resolveDevotional(date) {
     var p = datePartsInZone(date);
     if (isJanuary2027(date)) return (await loadMonthlyDays(JANUARY_DEVOTIONALS_FILE, 31))[p.day - 1];
+    if (p.year === 2027) {
+      if (!state.calendar2027) {
+        var manifestResponse = await fetch("./calendario-2027.json", {cache:"no-store"});
+        if (!manifestResponse.ok) throw new Error("Calendário de 2027 indisponível.");
+        state.calendar2027 = await manifestResponse.json();
+      }
+      var path = state.calendar2027[String(p.month)];
+      if (typeof path === "string" && /^[a-z]+-2027\.json$/.test(path)) {
+        var count = new Date(Date.UTC(2027, p.month, 0)).getUTCDate();
+        return (await loadMonthlyDays("./"+path, count))[p.day - 1];
+      }
+    }
     if (isDecember2026(date)) return (await loadMonthlyDays(DECEMBER_DEVOTIONALS_FILE, 31))[p.day - 1];
     if (isOctoberWomenMonth(date)) {
       var items = await loadMonthlyDays(OCTOBER_DEVOTIONALS_FILE, 31);
@@ -643,7 +662,7 @@
     } catch (seriesError) {
       // Não substituir a data escolhida por uma palavra de outra série.
       // Manter o antigo fallback do dia somente quando não há uma palavra salva.
-      if (key === today && !state.current && !isJanuary2027(date) && !isDecember2026(date) && !isOctoberSpecial(date)) {
+      if (key === today && !state.current && datePartsInZone(date).year !== 2027 && !isDecember2026(date) && !isOctoberSpecial(date)) {
         try { devotional = await loadLegacyDevotional(date); } catch (error) {}
       }
       if (request !== state.dateRequest) return false;

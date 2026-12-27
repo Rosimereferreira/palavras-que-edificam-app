@@ -83,10 +83,11 @@ put("prayer-instruction",Math.floor(duration/3)+" min · Converse com Deus sobre
 put("reading-instruction",Math.floor(duration/2)+" min · Leia "+d[1]+" e reflita sobre o que aprendeu.");
 put("action-instruction",d[3]);
 put("gratitude-instruction",Math.max(1,duration-Math.floor(duration/3)-Math.floor(duration/2))+" min · Recorde uma coisa pela qual você agradece hoje.");
+if(window.DiarioHighlighter)window.DiarioHighlighter.setContext("rotina:"+profile.goal+":"+idx,"#reading-title,#reading-ref,#reading-reflection,#prayer-instruction,#reading-instruction,#action-instruction,#gratitude-instruction","#reading-title");
 document.querySelectorAll("[data-step]").forEach(input=>{input.checked=!!(r.checks&&r.checks[input.dataset.step]===true)});
 $("journal-text").value=typeof r.note==="string"?r.note:"";renderProgress();renderHistory();
 }
-function showSetup(){ $("setup").hidden=false;$("routine-dashboard").hidden=true;$("cancel-edit").hidden=!profile; if(profile){$("routine-form").elements.goal.value=profile.goal;$("routine-form").elements.duration.value=String(profile.duration)}}
+function showSetup(){ if(window.DiarioHighlighter)window.DiarioHighlighter.setContext(null,"#reading-title","#reading-title"); $("setup").hidden=false;$("routine-dashboard").hidden=true;$("cancel-edit").hidden=!profile; if(profile){$("routine-form").elements.goal.value=profile.goal;$("routine-form").elements.duration.value=String(profile.duration)}}
 function saveDay(r){let next=Object.assign({},days,{[shown]:r});if(!persist(DAYS,next))return false;days=next;return true}
 function hasUnsavedNote(){return shown!==null&&$("journal-text").value!==(record(shown).note||"")}
 function currentDay(){if(shown===today())return true;if(hasUnsavedNote()){put("routine-status","Um novo dia começou. Salve sua anotação anterior antes de seguir.");return false}render();put("routine-status","Um novo dia começou. Sua rotina foi atualizada.");return false}

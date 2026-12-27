@@ -1,6 +1,6 @@
 "use strict";
 
-var CACHE_NAME = "diario-da-fe-digital-v66";
+var CACHE_NAME = "diario-da-fe-digital-v67";
 var APP_FILES = [
   "./",
   "./index.html",
@@ -20,6 +20,8 @@ var APP_FILES = [
   "./compartilhar.html",
   "./styles.css",
   "./app.js",
+  "./marca-texto.js",
+  "./marca-texto.css",
   "./analytics.js",
   "./annual-devotional.js",
   "./config.js",
@@ -27,6 +29,7 @@ var APP_FILES = [
   "./outubro-mulheres.json",
   "./dezembro-natal-2026.json",
   "./janeiro-2027.json",
+  "./calendario-2027.json",
   "./series-1.json",
   "./series-2.json",
   "./series-3.json",
@@ -47,13 +50,18 @@ var APP_FILES = [
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      var essentials = ["./", "./index.html", "./styles.css", "./app.js",
+      var essentials = ["./", "./index.html", "./styles.css", "./app.js", "./marca-texto.js", "./marca-texto.css",
         "./biblia.html", "./jornadas.html", "./oracoes.html", "./jardim.html",
         "./jardim.js", "./backup.html", "./backup.js", "./caminhada.html",
-        "./desafios.html", "./compartilhar.html", "./ajuda.html", "./rotina-2027.html", "./rotina-2027.js", "./rotina-2027.css", "./dezembro-natal-2026.json", "./janeiro-2027.json"];
+        "./desafios.html", "./compartilhar.html", "./ajuda.html", "./rotina-2027.html", "./rotina-2027.js", "./rotina-2027.css", "./dezembro-natal-2026.json", "./janeiro-2027.json", "./calendario-2027.json"];
       return cache.addAll(essentials.map(function (url) {
         return new Request(new URL(url, self.location.href), { cache: "reload" });
-      })).then(function () {
+      })).then(async function () {
+        // Guardar os novos meses revisados para consulta mesmo sem conexão.
+        var manifest = await cache.match(new URL("./calendario-2027.json",self.location.href));
+        var months = manifest ? await manifest.json() : {};
+        var reviewed = Object.values(months).filter(function(path){return /^[a-z]+-2027\.json$/.test(path)});
+        await Promise.all(reviewed.map(function(path){return cache.add(new Request(new URL("./"+path,self.location.href),{cache:"reload"}))}));
         return Promise.all(APP_FILES.filter(function (url) {
           return essentials.indexOf(url) === -1;
         }).map(function (url) {
@@ -83,12 +91,15 @@ self.addEventListener("fetch", function (event) {
   if (requestUrl.origin !== self.location.origin || !requestUrl.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
   var preferNetwork = event.request.mode === "navigate" ||
     requestUrl.pathname.endsWith("/app.js") ||
+    requestUrl.pathname.endsWith("/marca-texto.js") ||
+    requestUrl.pathname.endsWith("/marca-texto.css") ||
     requestUrl.pathname.endsWith("/config.js") ||
     requestUrl.pathname.endsWith("/annual-devotional.js") ||
     requestUrl.pathname.endsWith("/devocionais.json") ||
     requestUrl.pathname.endsWith("/outubro-mulheres.json") ||
     requestUrl.pathname.endsWith("/dezembro-natal-2026.json") ||
-    requestUrl.pathname.endsWith("/janeiro-2027.json") ||
+    requestUrl.pathname.endsWith("/calendario-2027.json") ||
+    /\/[a-z]+-2027\.json$/.test(requestUrl.pathname) ||
     requestUrl.pathname.endsWith("/rotina-2027.js") ||
     requestUrl.pathname.endsWith("/rotina-2027.css") ||
     requestUrl.pathname.includes("/series-");

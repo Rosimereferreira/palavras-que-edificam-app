@@ -104,7 +104,15 @@ const groups = await Promise.all(
   })
 );
 const series = groups.flat();
-const januaryDevotionals = JSON.parse(await readFile(new URL("../dist/janeiro-2027.json", import.meta.url), "utf8"));
+const calendar2027 = JSON.parse(await readFile(new URL("../dist/calendario-2027.json", import.meta.url), "utf8"));
+const reviewed2027 = {};
+for (const [month, path] of Object.entries(calendar2027)) {
+  if (!/^[a-z]+-2027\.json$/.test(path) || !Number.isInteger(+month) || +month < 1 || +month > 12) throw new Error("Calendário inválido.");
+  const items = JSON.parse(await readFile(new URL("../dist/" + path, import.meta.url), "utf8"));
+  if (!Array.isArray(items) || items.length !== new Date(Date.UTC(2027,+month,0)).getUTCDate()) throw new Error("Série incompleta: " + path);
+  reviewed2027[month] = items;
+}
+const januaryDevotionals = reviewed2027[1];
 const decemberDevotionals = JSON.parse(await readFile(new URL("../dist/dezembro-natal-2026.json", import.meta.url), "utf8"));
 if (januaryDevotionals.length !== 31 || decemberDevotionals.length !== 31) throw new Error("Séries mensais incompletas.");
 const octoberSource = await readFile(new URL("../dist/outubro-mulheres.json", import.meta.url), "utf8");
@@ -144,7 +152,7 @@ function isOctoberWomenMonth(date) {
 
 function devotionalForDate(date) {
   const local = datePartsInZone(date);
-  if (local.year === 2027 && local.month === 1) return januaryDevotionals[local.day - 1];
+  if (local.year === 2027 && reviewed2027[local.month]) return reviewed2027[local.month][local.day - 1];
   if (local.year === 2026 && local.month === 12) return decemberDevotionals[local.day - 1];
   if (isOctoberWomenMonth(date)) {
     const parts = datePartsInZone(date);
