@@ -129,10 +129,14 @@
       .nativity-banner .nativity-symbol{font:normal 27px/1.2 Georgia,serif;color:#b48a43;letter-spacing:6px}
       .nativity-banner strong{display:block;margin:5px 0;font:700 18px Georgia,serif}
       .nativity-banner span{display:block;font:500 12px/1.5 system-ui,-apple-system,sans-serif;color:#8a5a5e}
+      .routine-season-link{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:13px 15px;min-height:64px;border:1px solid rgba(225,185,128,.48);border-radius:15px;background:linear-gradient(120deg,#702444,#3d1026);color:#fffaf4;text-decoration:none}
+      .routine-season-link strong{font:700 18px/1.2 Georgia,serif;display:block;color:#ffe3ac}.routine-season-link small{font-size:13px;line-height:1.4;display:block;margin-top:4px;color:#f3dce3}.routine-season-action{flex:none;font:700 13px system-ui;color:#fff7e8;text-decoration:underline;text-underline-offset:4px}
+      .routine-season-link:focus-visible{outline:3px solid #dfbc80;outline-offset:3px}.january-theme .routine-season-link{border-color:#e1b980}
+      @media(max-width:340px){.routine-season-link{padding:12px 10px}.routine-season-link strong{font-size:16px}}
 </style>
     <script src="./analytics.js"></script>
     <script src="./config.js"></script>
-    <script src="./app.js?v=61" defer></script>
+    <script src="./app.js?v=63" defer></script>
   </head>
   <body>
     <main class="app-shell">
@@ -155,6 +159,7 @@
             <a href="./ajuda.html">❔ Conheça o App</a>
             <a href="./biblia.html">📖 Bíblia</a>
             <a href="./jornadas.html">🌷 Jornadas</a>
+            <a href="./rotina-2027.html">Minha rotina com Deus</a>
             <a href="./oracoes.html">🙏 Orações</a>
             <a href="./caminhada.html">📅 Minha Caminhada</a>
             <a href="./desafios.html">🎮 Desafios da Fé</a>
@@ -168,6 +173,10 @@
         </details>
       </div>
       <aside class="nativity-banner" aria-label="Mensagem especial de Natal"><div class="nativity-symbol" aria-hidden="true">✦ ✧ ✦</div><strong>O Salvador nasceu</strong><span>A luz de Belém nos lembra do amor e da esperança que encontramos em Jesus.</span></aside>
+      <a class="routine-season-link" href="./rotina-2027.html">
+        <span><strong id="routine-season-title">Minha rotina com Deus</strong><small>Oração, Palavra e gratidão no seu ritmo</small></span>
+        <span class="routine-season-action">Começar</span>
+      </a>
       <section class="daily-card" aria-labelledby="devotional-title">
         <div class="card-glow" aria-hidden="true"></div>
         <p class="date-label" id="date-label">Carregando a palavra de hoje…</p>
@@ -346,3 +355,4 @@
     <noscript>Este aplicativo precisa do JavaScript ativado para mostrar o devocional diário.</noscript>
   </body>
 </html>
+

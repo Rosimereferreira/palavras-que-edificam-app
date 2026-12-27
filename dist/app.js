@@ -7,6 +7,7 @@
   var SERIES_FILES = ["./series-1.json", "./series-2.json", "./series-3.json", "./series-4.json"];
   var OCTOBER_DEVOTIONALS_FILE = "./outubro-mulheres.json";
   var DECEMBER_DEVOTIONALS_FILE = "./dezembro-natal-2026.json";
+  var JANUARY_DEVOTIONALS_FILE = "./janeiro-2027.json";
   var state = { devotionals: [], series: [], octoberDevotionals: [], current: null, renderedDateKey: null, deferredInstall: null, oneSignal: null, toastTimer: null };
   var LAST_DEVOTIONAL_KEY = "diario-fe-last-devotional-v1";
   var READS_KEY = "diario-fe-read-history-v1";
@@ -40,6 +41,15 @@
     var values = {};
     formatter.formatToParts(date).forEach(function (part) { if (part.type !== "literal") values[part.type] = Number(part.value); });
     return { year: values.year, month: values.month, day: values.day };
+  }
+  function isJanuary2027(date) { var p = datePartsInZone(date); return p.year === 2027 && p.month === 1; }
+  function applyJanuaryTheme() {
+    var active = isJanuary2027(new Date());
+    document.body.classList.toggle("january-theme", active);
+    var chip = byId("today-chip");
+    if (chip && active) chip.textContent = "2027";
+    var season = byId("routine-season-title");
+    if (season) season.textContent = active ? "Comece 2027 com Deus" : "Minha rotina com Deus";
   }
   function isDecember2026(date) { var p = datePartsInZone(date); return p.year === 2026 && p.month === 12; }
   function applyDecemberTheme() { var active = isDecember2026(new Date()); document.body.classList.toggle("christmas-theme", active); var chip = byId("today-chip"); if (chip && active) chip.textContent = "Natal"; }
@@ -537,6 +547,15 @@
     try {
       applyOctoberTheme();
       applyDecemberTheme();
+      applyJanuaryTheme();
+      if (isJanuary2027(new Date())) {
+        var januaryResponse = await fetch(JANUARY_DEVOTIONALS_FILE, { cache: "no-store" });
+        if (!januaryResponse.ok) throw new Error("Não foi possível carregar a série Novos Começos.");
+        var januaryDays = await januaryResponse.json();
+        if (!Array.isArray(januaryDays) || januaryDays.length !== 31) throw new Error("Devocionais de janeiro incompletos.");
+        renderDevotional(januaryDays[datePartsInZone(new Date()).day - 1]);
+        return;
+      }
       if (isDecember2026(new Date())) {
         var christmasResponse = await fetch(DECEMBER_DEVOTIONALS_FILE, { cache: "no-store" });
         if (!christmasResponse.ok) throw new Error("Não foi possível carregar os devocionais de Natal.");
@@ -811,6 +830,7 @@
   document.body.classList.toggle("october-theme", isOctoberSpecial(new Date()));
   applyOctoberTheme();
   applyDecemberTheme();
+  applyJanuaryTheme();
   injectFaithInterface();
   updateFaithUI();
   loadDevotional();
@@ -820,3 +840,4 @@
   watchDayChange();
   registerOfflineWorker();
 })();
+

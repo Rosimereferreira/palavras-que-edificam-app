@@ -104,6 +104,9 @@ const groups = await Promise.all(
   })
 );
 const series = groups.flat();
+const januaryDevotionals = JSON.parse(await readFile(new URL("../dist/janeiro-2027.json", import.meta.url), "utf8"));
+const decemberDevotionals = JSON.parse(await readFile(new URL("../dist/dezembro-natal-2026.json", import.meta.url), "utf8"));
+if (januaryDevotionals.length !== 31 || decemberDevotionals.length !== 31) throw new Error("Séries mensais incompletas.");
 const octoberSource = await readFile(new URL("../dist/outubro-mulheres.json", import.meta.url), "utf8");
 const octoberDevotionals = JSON.parse(octoberSource);
 const octoberSpecials = JSON.parse(
@@ -140,6 +143,9 @@ function isOctoberWomenMonth(date) {
 }
 
 function devotionalForDate(date) {
+  const local = datePartsInZone(date);
+  if (local.year === 2027 && local.month === 1) return januaryDevotionals[local.day - 1];
+  if (local.year === 2026 && local.month === 12) return decemberDevotionals[local.day - 1];
   if (isOctoberWomenMonth(date)) {
     const parts = datePartsInZone(date);
     const special = octoberDevotionals[parts.day - 1];
@@ -205,10 +211,12 @@ const payload = {
     pt: "Diário da Fé Digital"
   },
   contents: {
-    en: targetParts.year === 2026 && targetParts.month === 10
+    en: targetParts.year === 2027 && targetParts.month === 1 ? "Novos Começos: " + devotional.tema + ". Leia a palavra de hoje."
+      : targetParts.year === 2026 && targetParts.month === 10
       ? "Uma palavra especial para o coração de uma mulher já está disponível. 🎀"
       : "A palavra de hoje já está disponível. Toque para ler. 🙏🏻",
-    pt: targetParts.year === 2026 && targetParts.month === 10
+    pt: targetParts.year === 2027 && targetParts.month === 1 ? "Novos Começos: " + devotional.tema + ". Leia a palavra de hoje."
+      : targetParts.year === 2026 && targetParts.month === 10
       ? "Uma palavra especial para o coração de uma mulher já está disponível. 🎀"
       : "A palavra de hoje já está disponível. Toque para ler. 🙏🏻"
   },
@@ -250,3 +258,4 @@ console.log(
   " | horário planejado: 06:00 " + TIME_ZONE +
   " | OneSignal ID: " + result.id
 );
+

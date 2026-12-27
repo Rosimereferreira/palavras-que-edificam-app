@@ -1,12 +1,15 @@
 "use strict";
 
-var CACHE_NAME = "diario-da-fe-digital-v62";
+var CACHE_NAME = "diario-da-fe-digital-v63";
 var APP_FILES = [
   "./",
   "./index.html",
   "./biblia.html",
   "./oracoes.html",
   "./jornadas.html",
+  "./rotina-2027.html",
+  "./rotina-2027.css",
+  "./rotina-2027.js",
   "./caminhada.html",
   "./desafios.html",
   "./jardim.html",
@@ -23,6 +26,7 @@ var APP_FILES = [
   "./devocionais.json",
   "./outubro-mulheres.json",
   "./dezembro-natal-2026.json",
+  "./janeiro-2027.json",
   "./series-1.json",
   "./series-2.json",
   "./series-3.json",
@@ -46,7 +50,7 @@ self.addEventListener("install", function (event) {
       var essentials = ["./", "./index.html", "./styles.css", "./app.js",
         "./biblia.html", "./jornadas.html", "./oracoes.html", "./jardim.html",
         "./jardim.js", "./backup.html", "./backup.js", "./caminhada.html",
-        "./desafios.html", "./compartilhar.html", "./ajuda.html"];
+        "./desafios.html", "./compartilhar.html", "./ajuda.html", "./rotina-2027.html", "./rotina-2027.js", "./rotina-2027.css", "./janeiro-2027.json"];
       return cache.addAll(essentials.map(function (url) {
         return new Request(new URL(url, self.location.href), { cache: "reload" });
       })).then(function () {
@@ -84,6 +88,9 @@ self.addEventListener("fetch", function (event) {
     requestUrl.pathname.endsWith("/devocionais.json") ||
     requestUrl.pathname.endsWith("/outubro-mulheres.json") ||
     requestUrl.pathname.endsWith("/dezembro-natal-2026.json") ||
+    requestUrl.pathname.endsWith("/janeiro-2027.json") ||
+    requestUrl.pathname.endsWith("/rotina-2027.js") ||
+    requestUrl.pathname.endsWith("/rotina-2027.css") ||
     requestUrl.pathname.includes("/series-");
 
   if (preferNetwork) {
@@ -129,3 +136,4 @@ self.addEventListener("fetch", function (event) {
     })
   );
 });
+
