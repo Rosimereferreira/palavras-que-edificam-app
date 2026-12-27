@@ -133,10 +133,15 @@
       .routine-season-link strong{font:700 18px/1.2 Georgia,serif;display:block;color:#ffe3ac}.routine-season-link small{font-size:13px;line-height:1.4;display:block;margin-top:4px;color:#f3dce3}.routine-season-action{flex:none;font:700 13px system-ui;color:#fff7e8;text-decoration:underline;text-underline-offset:4px}
       .routine-season-link:focus-visible{outline:3px solid #dfbc80;outline-offset:3px}.january-theme .routine-season-link{border-color:#e1b980}
       @media(max-width:340px){.routine-season-link{padding:12px 10px}.routine-season-link strong{font-size:16px}}
+      #reflection-text{white-space:pre-line;line-height:1.8}
+      .verse-kind{display:block;color:var(--wine-700);font:750 .82rem/1.4 system-ui,sans-serif;letter-spacing:.01em;margin:0 0 10px}
+      .verse-kind[hidden],.verse-reading-link[hidden]{display:none}
+      .verse-card.is-synthesis .verse-mark{display:none}
+      .verse-reading-link{display:inline-flex;align-items:center;min-height:44px;margin-top:5px;font:700 .88rem/1.4 system-ui,sans-serif;color:var(--wine-700);text-underline-offset:3px}
 </style>
     <script src="./analytics.js"></script>
     <script src="./config.js"></script>
-    <script src="./app.js?v=63" defer></script>
+    <script src="./app.js?v=64" defer></script>
   </head>
   <body>
     <main class="app-shell">
@@ -183,10 +188,12 @@
         <h1 id="devotional-title">Uma palavra para o seu coração</h1>
         <p class="impact-phrase" id="impact-phrase"></p>
 
-        <blockquote class="verse-card">
+        <blockquote class="verse-card" id="verse-card">
+          <span id="verse-kind" class="verse-kind" hidden>Base bíblica · síntese da passagem</span>
           <span class="verse-mark" aria-hidden="true">“</span>
           <p id="verse-text"></p>
           <cite id="verse-reference"></cite>
+          <a id="verse-reading-link" class="verse-reading-link" href="./biblia.html" hidden>Ler a passagem na Bíblia</a>
         </blockquote>
 
         <section class="special-audio" id="special-audio" hidden aria-labelledby="special-audio-title">

@@ -461,6 +461,21 @@
     return { reflection: reflection, learning: learning || "A Palavra nos chama a responder com fé, verdade e uma decisão prática." };
   }
 
+  function renderScripture(devotional) {
+    byId("verse-text").textContent = devotional.versiculo || "";
+    byId("verse-reference").textContent = devotional.referencia || "";
+    var card = byId("verse-card"), kind = byId("verse-kind"), link = byId("verse-reading-link");
+    var isSynthesis = devotional.versiculoTipo === "sintese";
+    if (card) card.classList.toggle("is-synthesis", isSynthesis);
+    if (kind) kind.hidden = !isSynthesis;
+    if (link) {
+      var loc = devotional.leituraBiblica;
+      var valid = loc && Number.isInteger(loc.livro) && loc.livro >= 0 && loc.livro < 66 && Number.isInteger(loc.capitulo) && loc.capitulo > 0 && loc.capitulo <= 150 && Number.isInteger(loc.versiculo) && loc.versiculo > 0;
+      link.hidden = !valid;
+      if (valid) link.href = "./biblia.html?livro=" + loc.livro + "&capitulo=" + loc.capitulo + "&versiculo=" + loc.versiculo;
+    }
+  }
+
   function showLastDevotional() {
     try {
       var raw = window.localStorage.getItem(LAST_DEVOTIONAL_KEY);
@@ -475,8 +490,7 @@
       byId("date-label").textContent = "Última palavra salva no seu celular";
       byId("devotional-title").textContent = devotional.tema || "Uma palavra para o seu coração";
       byId("impact-phrase").textContent = devotional.frase || "";
-      byId("verse-text").textContent = devotional.versiculo || "";
-      byId("verse-reference").textContent = devotional.referencia || "";
+      renderScripture(devotional);
       var sections = devotionalSections(devotional);
       byId("reflection-text").textContent = sections.reflection;
       var learning = byId("learning-text");
@@ -504,8 +518,7 @@
     byId("date-label").textContent = label;
     byId("devotional-title").textContent = devotional.tema;
     byId("impact-phrase").textContent = devotional.frase;
-    byId("verse-text").textContent = devotional.versiculo;
-    byId("verse-reference").textContent = devotional.referencia;
+    renderScripture(devotional);
     var sections = devotionalSections(devotional);
     byId("reflection-text").textContent = sections.reflection;
     var learning = byId("learning-text");

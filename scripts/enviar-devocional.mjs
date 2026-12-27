@@ -211,11 +211,11 @@ const payload = {
     pt: "Diário da Fé Digital"
   },
   contents: {
-    en: targetParts.year === 2027 && targetParts.month === 1 ? "Novos Começos: " + devotional.tema + ". Leia a palavra de hoje."
+    en: targetParts.year === 2027 && targetParts.month === 1 ? "Novos Começos: " + devotional.tema + " — Leia a palavra de hoje."
       : targetParts.year === 2026 && targetParts.month === 10
       ? "Uma palavra especial para o coração de uma mulher já está disponível. 🎀"
       : "A palavra de hoje já está disponível. Toque para ler. 🙏🏻",
-    pt: targetParts.year === 2027 && targetParts.month === 1 ? "Novos Começos: " + devotional.tema + ". Leia a palavra de hoje."
+    pt: targetParts.year === 2027 && targetParts.month === 1 ? "Novos Começos: " + devotional.tema + " — Leia a palavra de hoje."
       : targetParts.year === 2026 && targetParts.month === 10
       ? "Uma palavra especial para o coração de uma mulher já está disponível. 🎀"
       : "A palavra de hoje já está disponível. Toque para ler. 🙏🏻"
