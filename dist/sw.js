@@ -1,6 +1,6 @@
 "use strict";
 
-var CACHE_NAME = "diario-da-fe-digital-v64";
+var CACHE_NAME = "diario-da-fe-digital-v65";
 var APP_FILES = [
   "./",
   "./index.html",
@@ -50,7 +50,7 @@ self.addEventListener("install", function (event) {
       var essentials = ["./", "./index.html", "./styles.css", "./app.js",
         "./biblia.html", "./jornadas.html", "./oracoes.html", "./jardim.html",
         "./jardim.js", "./backup.html", "./backup.js", "./caminhada.html",
-        "./desafios.html", "./compartilhar.html", "./ajuda.html", "./rotina-2027.html", "./rotina-2027.js", "./rotina-2027.css", "./janeiro-2027.json"];
+        "./desafios.html", "./compartilhar.html", "./ajuda.html", "./rotina-2027.html", "./rotina-2027.js", "./rotina-2027.css", "./dezembro-natal-2026.json", "./janeiro-2027.json"];
       return cache.addAll(essentials.map(function (url) {
         return new Request(new URL(url, self.location.href), { cache: "reload" });
       })).then(function () {
