@@ -18,6 +18,52 @@
   state.historyTab = "reads";
   state.storyBlob = null;
   state.storyUrl = null;
+  state.dateRequest = 0;
+  state.pendingDateKey = null;
+  state.monthlyDays = {};
+  var MIN_CALENDAR_DATE = "2026-09-15";
+
+  function dateFromKey(key) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key || "")) return null;
+    var date = new Date(key + "T12:00:00Z");
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === key ? date : null;
+  }
+  function maxCalendarDate() { return Math.max(2027, datePartsInZone(new Date()).year) + "-12-31"; }
+  function validCalendarKey(key) { return !!dateFromKey(key) && key >= MIN_CALENDAR_DATE && key <= maxCalendarDate(); }
+  function shiftCalendarDate(key, offset) {
+    var date = dateFromKey(key);
+    if (!date) return null;
+    date.setUTCDate(date.getUTCDate() + offset);
+    return date.toISOString().slice(0, 10);
+  }
+  function calendarStatus(message) {
+    var el = byId("calendar-status");
+    el.textContent = message || "";
+    el.hidden = !message;
+  }
+  function updateDateNavigation(message) {
+    var today = dateKey(new Date());
+    var key = state.currentDateKey || today;
+    var busy = !!state.pendingDateKey;
+    var input = byId("devotional-date");
+    input.min = MIN_CALENDAR_DATE;
+    input.max = maxCalendarDate();
+    input.value = state.pendingDateKey || key;
+    input.disabled = busy;
+    byId("calendar-today").disabled = busy || (key === today && !!state.current && !state.showingHistory);
+    byId("calendar-previous").disabled = busy || key <= MIN_CALENDAR_DATE;
+    byId("calendar-next").disabled = busy || key >= maxCalendarDate();
+    var note = key >= "2027-02-01" && key <= "2027-12-31" && state.current && !state.current.leituraBiblica
+      ? "Programação anual existente: conteúdo em revisão para 2027." : "";
+    calendarStatus(message || (busy ? "Carregando a palavra selecionada…" : note));
+  }
+  function navigateToKey(key) {
+    if (!validCalendarKey(key)) {
+      updateDateNavigation("Escolha uma data entre 15/09/2026 e " + recordDateLabel(maxCalendarDate()) + ".");
+      return Promise.resolve(false);
+    }
+    return loadDevotional(key);
+  }
 
   function byId(id) { return document.getElementById(id); }
   function track(name, properties) { if (typeof window.trackDiarioEvent === "function") window.trackDiarioEvent(name, properties || {}); }
@@ -425,6 +471,8 @@
     var records = readRecords(state.historyTab === "favorites" ? FAVORITES_KEY : READS_KEY);
     var item = records.find(function (r) { return r.key === key; });
     if (!item) return;
+    state.dateRequest++;
+    state.pendingDateKey = null;
     renderDevotional(item.devotional, { historicalDateKey: item.key });
     byId("faith-history").open = false;
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -432,9 +480,9 @@
   }
 
   function returnToToday() {
-    if (state.todayDevotional) renderDevotional(state.todayDevotional);
-    else loadDevotional();
+    var result = loadDevotional(dateKey(new Date()));
     window.scrollTo({ top: 0, behavior: "smooth" });
+    return result;
   }
 
   function saveLastDevotional(devotional) {
@@ -513,7 +561,7 @@
     state.showingHistory = !!historicalKey;
     state.renderedDateKey = dateKey(new Date());
     if (!historicalKey) state.todayDevotional = devotional;
-    var label = historicalKey ? "Palavra de " + recordDateLabel(historicalKey) : formattedDate(new Date());
+    var label = historicalKey ? formattedDate(dateFromKey(historicalKey) || new Date()) + " de " + historicalKey.slice(0, 4) : formattedDate(new Date());
     if (devotional.serie) label += " • Série: " + devotional.serie;
     byId("date-label").textContent = label;
     byId("devotional-title").textContent = devotional.tema;
@@ -533,83 +581,91 @@
       track("devotional_viewed", { devotional_id: devotional.id || "", theme: devotional.tema || "", series: devotional.serie || "", reference: devotional.referencia || "", date_key: state.renderedDateKey || "" });
     }
     updateFaithUI();
+    updateDateNavigation();
   }
 
-  async function loadOctoberDevotional() {
-    var response = await fetch("./outubro-mulheres.json", { cache: "no-store" });
-    if (!response.ok) throw new Error("Não foi possível carregar o especial Outubro Rosa.");
+  async function loadMonthlyDays(path, expectedLength) {
+    if (state.monthlyDays[path]) return state.monthlyDays[path];
+    var response = await fetch(path, { cache: "no-store" });
+    if (!response.ok) throw new Error("Não foi possível carregar a série mensal.");
     var items = await response.json();
-    var p = datePartsInZone(new Date());
-    var devotional = items[p.day - 1];
-    if (!devotional) throw new Error("Devocional de outubro não encontrado.");
-    devotional.id = "outubro-mulheres-" + String(p.day).padStart(2, "0");
-    devotional.serie = "Especial Outubro Rosa • Devocional para Mulheres";
-    renderDevotional(devotional);
+    if (!Array.isArray(items) || items.length !== expectedLength) throw new Error("Série mensal incompleta.");
+    state.monthlyDays[path] = items;
+    return items;
   }
 
-  async function loadLegacyDevotional() {
+  async function resolveDevotional(date) {
+    var p = datePartsInZone(date);
+    if (isJanuary2027(date)) return (await loadMonthlyDays(JANUARY_DEVOTIONALS_FILE, 31))[p.day - 1];
+    if (isDecember2026(date)) return (await loadMonthlyDays(DECEMBER_DEVOTIONALS_FILE, 31))[p.day - 1];
+    if (isOctoberWomenMonth(date)) {
+      var items = await loadMonthlyDays(OCTOBER_DEVOTIONALS_FILE, 31);
+      return Object.assign({}, items[p.day - 1], {
+        id: "outubro-mulheres-" + String(p.day).padStart(2, "0"),
+        serie: "Especial Outubro Rosa • Devocional para Mulheres"
+      });
+    }
+    if (state.series.length !== 52) {
+      var responses = await Promise.all(SERIES_FILES.map(function (path) { return fetch(path, { cache: "no-store" }); }));
+      responses.forEach(function (response) { if (!response.ok) throw new Error("Não foi possível carregar uma série devocional."); });
+      var groups = await Promise.all(responses.map(function (response) { return response.json(); }));
+      var series = [].concat.apply([], groups);
+      if (series.length !== 52) throw new Error("O plano anual está incompleto.");
+      state.series = series;
+    }
+    return devotionalForDate(date);
+  }
+
+  async function loadLegacyDevotional(date) {
     var response = await fetch("./devocionais.json", { cache: "no-store" });
     if (!response.ok) throw new Error("Não foi possível carregar os devocionais.");
     state.devotionals = await response.json();
     if (!Array.isArray(state.devotionals) || state.devotionals.length === 0) throw new Error("A lista de devocionais está vazia.");
-    renderDevotional(state.devotionals[devotionalIndex(new Date(), state.devotionals.length)]);
+    return state.devotionals[devotionalIndex(date, state.devotionals.length)];
   }
 
-  async function loadDevotional() {
-    var hasSavedDevotional = showLastDevotional();
+  async function loadDevotional(selectedKey) {
+    var today = dateKey(new Date());
+    var key = selectedKey || today;
+    var date = dateFromKey(key);
+    if (!date) return false;
+    var request = ++state.dateRequest;
+    if (!state.current && key === today) showLastDevotional();
+    state.pendingDateKey = key;
+    updateDateNavigation();
+    applyOctoberTheme();
+    applyDecemberTheme();
+    applyJanuaryTheme();
+    var devotional;
     try {
-      applyOctoberTheme();
-      applyDecemberTheme();
-      applyJanuaryTheme();
-      if (isJanuary2027(new Date())) {
-        var januaryResponse = await fetch(JANUARY_DEVOTIONALS_FILE, { cache: "no-store" });
-        if (!januaryResponse.ok) throw new Error("Não foi possível carregar a série Novos Começos.");
-        var januaryDays = await januaryResponse.json();
-        if (!Array.isArray(januaryDays) || januaryDays.length !== 31) throw new Error("Devocionais de janeiro incompletos.");
-        renderDevotional(januaryDays[datePartsInZone(new Date()).day - 1]);
-        return;
-      }
-      if (isDecember2026(new Date())) {
-        var christmasResponse = await fetch(DECEMBER_DEVOTIONALS_FILE, { cache: "no-store" });
-        if (!christmasResponse.ok) throw new Error("Não foi possível carregar os devocionais de Natal.");
-        var christmasDays = await christmasResponse.json();
-        if (!Array.isArray(christmasDays) || christmasDays.length !== 31) throw new Error("Devocionais de dezembro incompletos.");
-        renderDevotional(christmasDays[datePartsInZone(new Date()).day - 1]);
-        return;
-      }
-      if (isOctoberWomenMonth(new Date()) && state.octoberDevotionals.length !== 31) {
-        var octoberResponse = await fetch(OCTOBER_DEVOTIONALS_FILE, { cache: "no-store" });
-        if (!octoberResponse.ok) throw new Error("Não foi possível carregar o especial de outubro.");
-        state.octoberDevotionals = await octoberResponse.json();
-        if (!Array.isArray(state.octoberDevotionals) || state.octoberDevotionals.length !== 31) throw new Error("O especial de outubro está incompleto.");
-      }
-      if (isOctoberSpecial(new Date())) {
-        await loadOctoberDevotional();
-        return;
-      }
-      if (state.series.length !== 52) {
-        var responses = await Promise.all(SERIES_FILES.map(function (path) { return fetch(path, { cache: "no-store" }); }));
-        responses.forEach(function (response) { if (!response.ok) throw new Error("Não foi possível carregar uma série devocional."); });
-        var groups = await Promise.all(responses.map(function (response) { return response.json(); }));
-        state.series = [].concat.apply([], groups);
-        if (state.series.length !== 52) throw new Error("O plano anual está incompleto.");
-      }
-      renderDevotional(devotionalForDate(new Date()));
+      devotional = await resolveDevotional(date);
+      if (!devotional || !devotional.tema) throw new Error("Palavra não encontrada.");
     } catch (seriesError) {
-      try { await loadLegacyDevotional(); }
-      catch (error) {
-        if (hasSavedDevotional || showLastDevotional()) {
-          byId("status-message").textContent = "Sem conexão no momento. Mostrando a última palavra salva no seu celular.";
-          return;
+      // Não substituir a data escolhida por uma palavra de outra série.
+      // Manter o antigo fallback do dia somente quando não há uma palavra salva.
+      if (key === today && !state.current && !isJanuary2027(date) && !isDecember2026(date) && !isOctoberSpecial(date)) {
+        try { devotional = await loadLegacyDevotional(date); } catch (error) {}
+      }
+      if (request !== state.dateRequest) return false;
+      if (!devotional || !devotional.tema) {
+        state.pendingDateKey = null;
+        if (!state.current) {
+          byId("date-label").textContent = "Não foi possível atualizar agora";
+          byId("devotional-title").textContent = "Deus continua perto";
+          byId("impact-phrase").textContent = "Mesmo quando a conexão falha, a fidelidade do Senhor permanece.";
+          byId("reflection-text").textContent = "Assim que sua internet voltar, tente novamente.";
+          byId("prayer-text").textContent = "Senhor, traz paz ao meu coração e conduz o meu dia. Amém.";
+          byId("daily-action").textContent = "Respire fundo e leia Salmos 46.";
         }
-        byId("date-label").textContent = "Não foi possível atualizar agora";
-        byId("devotional-title").textContent = "Deus continua perto";
-        byId("impact-phrase").textContent = "Mesmo quando a conexão falha, a fidelidade do Senhor permanece.";
-        byId("reflection-text").textContent = "Assim que sua internet voltar, abra novamente para receber a palavra de hoje.";
-        byId("prayer-text").textContent = "Senhor, traz paz ao meu coração e conduz o meu dia. Amém.";
-        byId("daily-action").textContent = "Respire fundo e leia Salmos 46.";
+        state.renderedDateKey = today;
+        updateDateNavigation("Não foi possível carregar " + recordDateLabel(key) + ". " + (state.current ? "Mantivemos a palavra anterior. " : "") + "Tente novamente.");
+        return false;
       }
     }
+    if (request !== state.dateRequest) return false;
+    state.pendingDateKey = null;
+    renderDevotional(devotional, key === dateKey(new Date()) ? undefined : { historicalDateKey: key });
+    return true;
   }
 
   async function shareCurrent() {
@@ -823,6 +879,12 @@
     byId("read-button").addEventListener("click", markCurrentRead);
     byId("favorite-button").addEventListener("click", toggleFavorite);
     byId("today-return").addEventListener("click", returnToToday);
+    var input = byId("devotional-date");
+    input.addEventListener("change", function () { navigateToKey(input.value); });
+    byId("calendar-previous").addEventListener("click", function () { navigateToKey(shiftCalendarDate(state.currentDateKey || dateKey(new Date()), -1)); });
+    byId("calendar-next").addEventListener("click", function () { navigateToKey(shiftCalendarDate(state.currentDateKey || dateKey(new Date()), 1)); });
+    byId("calendar-today").addEventListener("click", function () { loadDevotional(dateKey(new Date())); });
+    byId("home-today-link").addEventListener("click", function () { loadDevotional(dateKey(new Date())); });
     document.querySelectorAll("[data-history-tab]").forEach(function (button) {
       button.addEventListener("click", function () { state.historyTab = button.dataset.historyTab; updateFaithUI(); });
     });
@@ -837,7 +899,19 @@
     window.addEventListener("beforeinstallprompt", function (event) { event.preventDefault(); state.deferredInstall = event; });
     window.addEventListener("appinstalled", function () { state.deferredInstall = null; track("app_installed", { ios: isIOS() }); updateInstallButton(); showToast("Aplicativo instalado com sucesso."); });
   }
-  function watchDayChange() { window.setInterval(function () { var currentKey = dateKey(new Date()); if (state.renderedDateKey && currentKey !== state.renderedDateKey) { document.body.classList.toggle("october-theme", isOctoberSpecial(new Date())); applyDecemberTheme(); loadDevotional(); } }, 60000); }
+  function watchDayChange() {
+    window.setInterval(function () {
+      var currentKey = dateKey(new Date());
+      if (!state.renderedDateKey || currentKey === state.renderedDateKey || state.pendingDateKey) return;
+      document.body.classList.toggle("october-theme", isOctoberSpecial(new Date()));
+      if (!state.showingHistory || state.currentDateKey === currentKey) loadDevotional(currentKey);
+      else {
+        state.renderedDateKey = currentKey;
+        applyOctoberTheme(); applyDecemberTheme(); applyJanuaryTheme();
+        updateFaithUI(); updateDateNavigation();
+      }
+    }, 60000);
+  }
   function registerOfflineWorker() { if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }
 
   document.body.classList.toggle("october-theme", isOctoberSpecial(new Date()));

@@ -133,6 +133,18 @@
       .routine-season-link strong{font:700 18px/1.2 Georgia,serif;display:block;color:#ffe3ac}.routine-season-link small{font-size:13px;line-height:1.4;display:block;margin-top:4px;color:#f3dce3}.routine-season-action{flex:none;font:700 13px system-ui;color:#fff7e8;text-decoration:underline;text-underline-offset:4px}
       .routine-season-link:focus-visible{outline:3px solid #dfbc80;outline-offset:3px}.january-theme .routine-season-link{border-color:#e1b980}
       @media(max-width:340px){.routine-season-link{padding:12px 10px}.routine-season-link strong{font-size:16px}}
+      .devotional-calendar{position:relative;z-index:1;display:grid;gap:9px;margin:0 0 24px;padding:12px;border:1px solid #e9cbd3;border-radius:15px;background:#fffaf7}
+      .calendar-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#762245}
+      .calendar-top label{font:700 .85rem/1.4 system-ui,sans-serif}
+      .devotional-calendar button,.devotional-calendar input{min-height:44px;border:1px solid #e0bdcb;border-radius:10px;background:#fff;color:#762245;font:700 .9rem/1.3 system-ui,sans-serif}
+      .devotional-calendar input{display:block;width:100%;min-width:0;max-width:100%;padding:9px 12px;font-size:16px;color:#5b1634}
+      .devotional-calendar button{cursor:pointer;padding:9px 10px;white-space:nowrap}
+      .devotional-calendar button:disabled{opacity:.48;cursor:default}
+      #calendar-today{background:#762245;color:#fff;border-color:#762245;min-height:44px;padding:8px 15px}
+      .calendar-arrows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .devotional-calendar :focus-visible{outline:3px solid #b86791;outline-offset:2px}
+      #calendar-status{margin:0;color:#765f67;font:500 .77rem/1.45 system-ui,sans-serif}
+      #calendar-status[hidden]{display:none}
       #reflection-text{white-space:pre-line;line-height:1.8}
       .verse-kind{display:block;color:var(--wine-700);font:750 .82rem/1.4 system-ui,sans-serif;letter-spacing:.01em;margin:0 0 10px}
       .verse-kind[hidden],.verse-reading-link[hidden]{display:none}
@@ -141,7 +153,7 @@
 </style>
     <script src="./analytics.js"></script>
     <script src="./config.js"></script>
-    <script src="./app.js?v=64" defer></script>
+    <script src="./app.js?v=66" defer></script>
   </head>
   <body>
     <main class="app-shell">
@@ -157,7 +169,7 @@
       </header>
 
       <div class="home-navigation">
-        <a class="today-devotional-link" href="#devotional-title" aria-label="Ir para o devocional de hoje">📖 Devocional de hoje <span aria-hidden="true">↓</span></a>
+        <a id="home-today-link" class="today-devotional-link" href="#devotional-title" aria-label="Ir para o devocional de hoje">📖 Devocional de hoje <span aria-hidden="true">↓</span></a>
         <details class="app-menu" id="app-menu">
           <summary aria-label="Abrir ou fechar menu de áreas do aplicativo"><span aria-hidden="true">☰</span> Menu</summary>
           <nav class="quick-nav" aria-label="Outras áreas do Diário da Fé">
@@ -184,6 +196,18 @@
       </a>
       <section class="daily-card" aria-labelledby="devotional-title">
         <div class="card-glow" aria-hidden="true"></div>
+        <nav class="devotional-calendar" aria-label="Navegar pelos devocionais">
+          <div class="calendar-top">
+            <label for="devotional-date">Escolher uma data</label>
+            <button id="calendar-today" type="button">Hoje</button>
+          </div>
+          <input type="date" id="devotional-date" min="2026-09-15" max="2027-12-31" aria-label="Data do devocional" disabled>
+          <div class="calendar-arrows">
+            <button id="calendar-previous" type="button" disabled>← Anterior</button>
+            <button id="calendar-next" type="button" disabled>Próxima →</button>
+          </div>
+          <p id="calendar-status" role="status" aria-live="polite" hidden></p>
+        </nav>
         <p class="date-label" id="date-label">Carregando a palavra de hoje…</p>
         <h1 id="devotional-title">Uma palavra para o seu coração</h1>
         <p class="impact-phrase" id="impact-phrase"></p>

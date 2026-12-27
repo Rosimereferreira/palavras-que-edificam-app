@@ -1,6 +1,6 @@
 "use strict";
 
-var CACHE_NAME = "diario-da-fe-digital-v65";
+var CACHE_NAME = "diario-da-fe-digital-v66";
 var APP_FILES = [
   "./",
   "./index.html",
