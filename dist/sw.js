@@ -1,10 +1,11 @@
 "use strict";
 
-var CACHE_NAME = "diario-da-fe-digital-v77";
+var CACHE_NAME = "diario-da-fe-digital-v78";
 var APP_FILES = [
   "./",
   "./index.html",
   "./biblia.html",
+  "./biblia-ortografia.js",
   "./oracoes.html",
   "./jornadas.html",
   "./rotina-2027.html",
@@ -51,7 +52,7 @@ self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
       var essentials = ["./", "./index.html", "./styles.css", "./app.js", "./marca-texto.js", "./marca-texto.css",
-        "./biblia.html", "./jornadas.html", "./oracoes.html", "./jardim.html",
+        "./biblia.html", "./biblia-ortografia.js", "./jornadas.html", "./oracoes.html", "./jardim.html",
         "./jardim.js", "./backup.html", "./backup.js", "./caminhada.html",
         "./desafios.html", "./compartilhar.html", "./ajuda.html", "./rotina-2027.html", "./rotina-2027.js", "./rotina-2027.css", "./dezembro-natal-2026.json", "./janeiro-2027.json", "./calendario-2027.json"];
       return cache.addAll(essentials.map(function (url) {
@@ -92,6 +93,7 @@ self.addEventListener("fetch", function (event) {
   var preferNetwork = event.request.mode === "navigate" ||
     requestUrl.pathname.endsWith("/app.js") ||
     requestUrl.pathname.endsWith("/marca-texto.js") ||
+    requestUrl.pathname.endsWith("/biblia-ortografia.js") ||
     requestUrl.pathname.endsWith("/marca-texto.css") ||
     requestUrl.pathname.endsWith("/config.js") ||
     requestUrl.pathname.endsWith("/annual-devotional.js") ||
