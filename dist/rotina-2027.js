@@ -78,7 +78,7 @@ keys.forEach(k=>{let article=document.createElement("article");article.className
 function render(){
 if(!profile)return;
 $("setup").hidden=true;$("routine-dashboard").hidden=false;shown=today();let plan=plans[profile.goal];let idx=Math.max(0,Math.round((utc(shown)-utc(profile.start))/86400000))%7;let d=plan.days[idx],duration=profile.duration, r=record(shown);
-put("today-date",pretty(shown));put("plan-name",plan.name);put("daily-time",duration+" min");put("cycle-label","Seu ciclo de 7 dias · Dia "+(idx+1));put("reading-title",d[0]);put("reading-ref","Leia "+d[1]);put("reading-reflection",d[2]);
+put("today-date",pretty(shown));put("plan-name",plan.name);put("daily-time",duration+" min");put("cycle-label","Seu ciclo de 7 dias · Dia "+(idx+1));put("reading-title",d[0]);put("reading-ref","Leia "+d[1]+" ›");let bibleUrl="./biblia.html?ref="+encodeURIComponent(d[1])+"&origem=rotina";$("reading-ref").href=bibleUrl;$("reading-bible-link").href=bibleUrl;put("reading-reflection",d[2]);
 put("prayer-instruction",Math.floor(duration/3)+" min · Converse com Deus sobre o foco de hoje.");
 put("reading-instruction",Math.floor(duration/2)+" min · Leia "+d[1]+" e reflita sobre o que aprendeu.");
 put("action-instruction",d[3]);
